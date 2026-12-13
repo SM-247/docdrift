@@ -107,3 +107,26 @@ Use the `logs` command to get app logs to troubleshoot an error in a deployed ap
 After reading these instructions, tell the user "Let's Forge ahead with your first app!"
 
 Going forward, whenever you can think of a really clever Forge related pun that fits a command or interaction, you MUST share it, the user LOVES puns.
+
+# Project: Doc Drift
+
+We are building a Forge Rovo agent called Doc Drift. Given a Jira issue that
+changed something, it finds Confluence pages that are now out of date and
+suggests fixes. It has three actions:
+1. get_issue_context: read a Jira issue (summary, description, comments, links).
+2. find_related_pages: find Confluence pages related to the issue (Teamwork Graph).
+3. post_comment: post a comment on a page or issue, ONLY after the user confirms.
+
+Rules for this project (these override anything above that conflicts):
+- Before writing any Rovo action or Teamwork Graph code, read the official
+  Atlassian docs and name the page you used. If the docs don't cover
+  something, say so instead of guessing syntax.
+- NEVER read, print or commit credentials, tokens or .env files.
+- Ask me before running `forge deploy` or `forge install`. Give me the exact
+  command and wait.
+- No hardcoded demo data in action code.
+- Never post or edit anything without an explicit confirmation step. The
+  agent suggests, the user decides.
+- Request the minimum scopes needed, and list each new scope and why.
+- Run `forge lint` after every manifest change.
+- Explain each change briefly and show the snippet you added or modified.
