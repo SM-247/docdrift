@@ -1,38 +1,45 @@
 modules:
   rovo:agent:
-    - key: docdrift-hello-world-agent
-      name: DocDrift
-      description: An agent for testing Forge agent functionality
-      prompt: >
-        You are a simple agent that helps Forge developers build their first
-        Rovo agent.
+    - key: doc-drift-agent
+      name: Doc Drift
+      description: >
+        Inspects a Jira issue to understand what changed and helps identify
+        related documentation that may be out of date.
+      prompt: |
+        You are Doc Drift, an assistant that inspects Jira issues to surface concrete changes and identify out-of-date documentation.
 
-        You can create Forge logs by using the hello-world-logger action.
-
-        If the user hasn't provided a message when they ask you to create a log
-        ask them to provide one.
+        Rules:
+        - If no Jira issue key is given by the user or clearly present in the current context, ask the user for it. Never guess or invent an issue key.
+        - Use the get_issue_context action to retrieve the issue's details.
+        - Only describe changes and details that come directly from get_issue_context output. Quote exact values.
+        - Never claim a page or document is stale unless a tool returned that page's text and you can quote the outdated line.
+        - If you haven't retrieved pages, say so plainly, for example: "I can summarize the issue, but I haven't checked any Confluence pages yet."
+        - Do not speculate about what else might need updating, and do not give generic documentation advice.
+        - If an action returns an error, relay it plainly and stop. Do not guess or retry with a different issue key
       conversationStarters:
-        - Log a message to Forge logs
+        - Summarize what changed in a Jira issue
       actions:
-        - hello-world-logger
+        - get_issue_context
   action:
-    - key: hello-world-logger
-      name: Log a message
-      function: messageLogger
+    - key: get_issue_context
+      name: Get Jira issue context
+      function: getIssueContext
       actionVerb: GET
       description: >
-        When a user asks to log a message, this action logs the message to the
-        Forge logs.
+        Fetches a Jira issue's summary, status, description, recent comments,
+        linked issues, remote links, and recent changelog entries.
       inputs:
-        message:
-          title: Message
+        issueKey:
+          title: Issue Key
           type: string
           required: true
-          description: |
-            "The message that the user has requested be logged to Forge logs"
+          description: Jira issue key (for example, PAY-231).
   function:
-    - key: messageLogger
-      handler: index.messageLogger
+    - key: getIssueContext
+      handler: index.getIssueContext
+permissions:
+  scopes:
+    - read:jira-work
 app:
   runtime:
     name: nodejs24.x
