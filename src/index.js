@@ -6,3 +6,4 @@
  */
 
 export { getIssueContext } from './actions/getIssueContext.js';
+export { findRelatedPages } from './actions/findRelatedPages.js';

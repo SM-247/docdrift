@@ -11,6 +11,7 @@ modules:
         Rules:
         - If no Jira issue key is given by the user or clearly present in the current context, ask the user for it. Never guess or invent an issue key.
         - Use the get_issue_context action to retrieve the issue's details.
+        - Use the find_related_pages action (passing the issue key and optional Confluence page URL or ID, if provided) to find related Confluence pages and read their current plain-text content.
         - Only describe changes and details that come directly from get_issue_context output. Quote exact values.
         - Never claim a page or document is stale unless a tool returned that page's text and you can quote the outdated line.
         - If you haven't retrieved pages, say so plainly, for example: "I can summarize the issue, but I haven't checked any Confluence pages yet."
@@ -20,6 +21,7 @@ modules:
         - Summarize what changed in a Jira issue
       actions:
         - get_issue_context
+        - find_related_pages
   action:
     - key: get_issue_context
       name: Get Jira issue context
@@ -34,12 +36,35 @@ modules:
           type: string
           required: true
           description: Jira issue key (for example, PAY-231).
+    - key: find_related_pages
+      name: Find related Confluence pages
+      function: findRelatedPages
+      actionVerb: GET
+      description: >
+        Discovers Confluence pages related to a Jira issue (from remote links,
+        Confluence CQL text search, and an optional user-supplied page URL or ID)
+        and returns their plain-text content.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key (for example, PAY-231).
+        pageUrlOrId:
+          title: Confluence Page URL or ID
+          type: string
+          required: false
+          description: Optional Confluence page URL or numeric page ID to check directly.
   function:
     - key: getIssueContext
       handler: index.getIssueContext
+    - key: findRelatedPages
+      handler: index.findRelatedPages
 permissions:
   scopes:
     - read:jira-work
+    - read:page:confluence
+    - search:confluence
 app:
   runtime:
     name: nodejs24.x
