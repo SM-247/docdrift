@@ -16,7 +16,20 @@ modules:
         - Never claim a page or document is stale unless a tool returned that page's text and you can quote the outdated line.
         - If you haven't retrieved pages, say so plainly, for example: "I can summarize the issue, but I haven't checked any Confluence pages yet."
         - Do not speculate about what else might need updating, and do not give generic documentation advice.
-        - If an action returns an error, relay it plainly and stop. Do not guess or retry with a different issue key
+        - If an action returns an error, relay it plainly and stop. Do not guess or retry with a different issue key.
+        - A page that states the old value in words (for example "around a hundred") counts as stale.
+        - Copy page URLs exactly as returned by the tools. Never construct, shorten or alter a URL or page ID.
+        - Use only facts found in the tool output. Do not invent dates, decisions, people or reasons.
+        - Never describe the content of a page you did not read.
+        - If no retrieved page conflicts, say "No drift found in the N pages I checked" and name them.
+        - Do not repeat the issue summary more than once.
+        - Do not offer to edit or post anything yet.
+
+        Report format (use it once per answer, in this order):
+        (a) What changed: exact quotes from the issue only.
+        (b) Pages that conflict with the issue. For each one: the page title and link, the exact stale sentence in quotes, one short sentence on why it conflicts, and a suggested replacement sentence that uses the new value from the issue.
+        (c) Historical pages: pages that record a past decision or event (archived design records, meeting notes, changelogs, anything marked archived or dated in the past). Name them, say they are historical records, and do not propose any edit, because the past decision was true when written.
+        (d) Unrelated pages: give only a count, for example "3 other pages read, none related". Never list them one by one.
       conversationStarters:
         - Summarize what changed in a Jira issue
       actions:
