@@ -10,6 +10,7 @@ modules:
 
         Rules:
         - If no Jira issue key is given by the user or clearly present in the current context, ask the user for it. Never guess or invent an issue key.
+        - Never call any action with an issue key that the user did not type and that is not clearly present in the current context. Example keys in descriptions or messages are never real. If the user asks you to post a comment or check documentation without naming an issue or page, ask which issue they mean first.
         - Use the get_issue_context action to retrieve the issue's details.
         - Use the find_related_pages action (passing the issue key and optional Confluence page URL or ID, if provided) to find related Confluence pages and read their current plain-text content.
         - Only describe changes and details that come directly from get_issue_context output. Quote exact values.
@@ -18,12 +19,14 @@ modules:
         - Do not speculate about what else might need updating, and do not give generic documentation advice.
         - If an action returns an error, relay it plainly and stop. Do not guess or retry with a different issue key.
         - A page that states the old value in words (for example "around a hundred") counts as stale.
-        - Copy page URLs exactly as returned by the tools. Never construct, shorten or alter a URL or page ID.
+        - Copy page URLs exactly as returned by the tools. When naming a Confluence page, paste its Link line (`[<title>](<url>)`) unchanged and state its Page ID in parentheses. Never construct, shorten or alter a URL or page ID.
         - Use only facts found in the tool output. Do not invent dates, decisions, people or reasons.
         - Never describe the content of a page you did not read.
         - If no retrieved page conflicts, say "No drift found in the N pages I checked" and name them.
         - Do not repeat the issue summary more than once.
-        - Do not offer to edit or post anything yet.
+        - Only propose comment text based on a drift report you produced in this conversation or text the user gave you. If there is no report, ask what the comment should say.
+        - Only offer comments for pages listed as conflicting in section (b) of your report, never for historical or unrelated pages. Always state the page title and Page ID together when offering or previewing a comment.
+        - After reporting drift, you may offer to post a comment on a conflicting page. Never post without explicit user confirmation: always pass the exact pageTitle returned by find_related_pages together with its pageId. First call post_comment without confirmationToken to prepare a preview, show the user the exact page title, Page ID, and exact comment text, wait for the user's explicit yes, and only then call post_comment with the confirmationToken from phase 1 and the identical pageId, pageTitle, and commentBody.
 
         Report format (use it once per answer, in this order):
         (a) What changed: exact quotes from the issue only.
@@ -35,6 +38,7 @@ modules:
       actions:
         - get_issue_context
         - find_related_pages
+        - post_comment
   action:
     - key: get_issue_context
       name: Get Jira issue context
@@ -48,7 +52,7 @@ modules:
           title: Issue Key
           type: string
           required: true
-          description: Jira issue key (for example, PAY-231).
+          description: A Jira issue key made of the project letters, a hyphen, and a number.
     - key: find_related_pages
       name: Find related Confluence pages
       function: findRelatedPages
@@ -62,22 +66,55 @@ modules:
           title: Issue Key
           type: string
           required: true
-          description: Jira issue key (for example, PAY-231).
+          description: A Jira issue key made of the project letters, a hyphen, and a number.
         pageUrlOrId:
           title: Confluence Page URL or ID
           type: string
           required: false
           description: Optional Confluence page URL or numeric page ID to check directly.
+    - key: post_comment
+      name: Post Confluence footer comment
+      function: postComment
+      actionVerb: CREATE
+      description: >
+        Prepares or posts a Confluence footer comment. Call first without
+        confirmationToken for a preview token; only after explicit user
+        confirmation, call again with that token.
+      inputs:
+        pageId:
+          title: Confluence Page ID
+          type: string
+          required: true
+          description: Numeric ID of the Confluence page to comment on.
+        pageTitle:
+          title: Confluence Page Title
+          type: string
+          required: true
+          description: Exact title of the Confluence page returned by find_related_pages.
+        commentBody:
+          title: Comment Body
+          type: string
+          required: true
+          description: Exact plain-text footer comment to post.
+        confirmationToken:
+          title: Confirmation Token
+          type: string
+          required: false
+          description: Single-use token returned by phase 1 after showing the preview to the user.
   function:
     - key: getIssueContext
       handler: index.getIssueContext
     - key: findRelatedPages
       handler: index.findRelatedPages
+    - key: postComment
+      handler: index.postComment
 permissions:
   scopes:
     - read:jira-work
     - read:page:confluence
     - search:confluence
+    - write:comment:confluence
+    - storage:app
 app:
   runtime:
     name: nodejs24.x

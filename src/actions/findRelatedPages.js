@@ -836,7 +836,7 @@ export async function findRelatedPages(payload) {
 
   if (!isValidKey) {
     console.log('[findRelatedPages] Outcome: invalid_key');
-    return `Invalid Jira issue key "${String(rawIssueKey)}". Please provide a valid key like PAY-231.`;
+    return `Invalid Jira issue key "${String(rawIssueKey)}". Provide an issue key made of the project letters, a hyphen, and a number.`;
   }
 
   // Validate the optional user-supplied URL/ID shape early before making extra calls.
@@ -974,6 +974,7 @@ export async function findRelatedPages(payload) {
       `Page ID: ${page.pageId}`,
       `Title: ${page.title}`,
       `URL: ${page.url || 'Unavailable'}`,
+      page.url ? `Link: [${page.title}](${page.url})` : 'Link: Unavailable',
       `Space: ${page.space}`,
       `Last Updated: ${page.lastUpdated}`,
       `Found Via: ${page.sources}`,

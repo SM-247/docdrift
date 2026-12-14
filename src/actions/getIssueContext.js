@@ -10,7 +10,7 @@
 import api, { route } from '@forge/api';
 import { adfToPlainText } from '../utils/adfToPlainText.js';
 
-// Standard Jira issue key pattern, e.g. PAY-231 or DOC_1-42.
+// Standard Jira issue key pattern: project letters, a hyphen, and a number.
 const ISSUE_KEY_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 const MAX_COMMENTS = 5;
@@ -213,7 +213,7 @@ export async function getIssueContext(payload) {
 
   if (!isValidKey) {
     console.log('[getIssueContext] Outcome: invalid_key');
-    return `Invalid Jira issue key "${String(rawIssueKey)}". Please provide a valid key like PAY-231.`;
+    return `Invalid Jira issue key "${String(rawIssueKey)}". Provide an issue key made of the project letters, a hyphen, and a number.`;
   }
 
   let issueData;
