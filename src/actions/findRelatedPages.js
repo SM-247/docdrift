@@ -271,15 +271,22 @@ function extractSearchTerms(summary, descriptionText) {
  * @param {object} entry - Candidate page metadata and source name.
  */
 function addCandidate(candidatesById, entry) {
-  const { pageId, source, url = '', title = '', spaceHint = '' } = entry;
+  const { pageId, source, sources, url = '', title = '', spaceHint = '' } = entry;
   if (!pageId) {
     return;
   }
 
+  // Support both single `source` strings and merged `sources` arrays, ignoring empty values.
+  const incomingSources = (Array.isArray(sources) ? sources : [source])
+    .filter((value) => typeof value === 'string' && value.trim() !== '')
+    .map((value) => value.trim());
+
   const existing = candidatesById.get(pageId);
   if (existing) {
-    if (!existing.sources.includes(source)) {
-      existing.sources.push(source);
+    for (const src of incomingSources) {
+      if (!existing.sources.includes(src)) {
+        existing.sources.push(src);
+      }
     }
     if (!existing.url && url) {
       existing.url = url;
@@ -295,7 +302,7 @@ function addCandidate(candidatesById, entry) {
 
   candidatesById.set(pageId, {
     pageId,
-    sources: [source],
+    sources: [...new Set(incomingSources)],
     url,
     title,
     spaceHint,
