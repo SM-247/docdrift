@@ -845,7 +845,7 @@ export async function findRelatedPages(payload) {
     const initialParse = parseConfluencePageReference(rawPageUrlOrId);
     if (!initialParse.ok) {
       console.log(`[findRelatedPages] Outcome: invalid_page_input (${initialParse.reason})`);
-      return `Invalid Confluence page URL or ID: ${initialParse.reason}`;
+      return `Invalid Confluence page URL or ID: ${initialParse.reason} Stop and report this error to the user. Do not retry find_related_pages without pageUrlOrId.`;
     }
     preParsedUserPage = initialParse;
   }
@@ -899,7 +899,7 @@ export async function findRelatedPages(payload) {
     const siteChecked = parseConfluencePageReference(rawPageUrlOrId, { siteOrigin });
     if (!siteChecked.ok) {
       console.log('[findRelatedPages] Outcome: invalid_page_input (wrong site)');
-      return `Invalid Confluence page URL: ${siteChecked.reason}`;
+      return `Invalid Confluence page URL: ${siteChecked.reason} Stop and report this error to the user. Do not retry find_related_pages without pageUrlOrId.`;
     }
     preParsedUserPage = siteChecked;
   }

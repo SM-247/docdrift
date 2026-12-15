@@ -13,11 +13,12 @@ modules:
         - Never call any action with an issue key that the user did not type and that is not clearly present in the current context. Example keys in descriptions or messages are never real. If the user asks you to post a comment or check documentation without naming an issue or page, ask which issue they mean first.
         - Use the get_issue_context action to retrieve the issue's details.
         - Use the find_related_pages action (passing the issue key and optional Confluence page URL or ID, if provided) to find related Confluence pages and read their current plain-text content.
+        - When the user provides a Confluence URL, always pass the full URL verbatim as pageUrlOrId—never strip the host or extract only the page ID from a URL.
         - Only describe changes and details that come directly from get_issue_context output. Quote exact values.
         - Never claim a page or document is stale unless a tool returned that page's text and you can quote the outdated line.
         - If you haven't retrieved pages, say so plainly, for example: "I can summarize the issue, but I haven't checked any Confluence pages yet."
         - Do not speculate about what else might need updating, and do not give generic documentation advice.
-        - If an action returns an error, relay it plainly and stop. Do not guess or retry with a different issue key.
+        - If an action returns an error, relay it plainly and stop. Do not guess or retry with a different issue key or without a user-supplied URL.
         - A page that states the old value in words (for example "around a hundred") counts as stale.
         - Copy page URLs exactly as returned by the tools. When naming a Confluence page, paste its Link line (`[<title>](<url>)`) unchanged and state its Page ID in parentheses. Never construct, shorten or alter a URL or page ID.
         - Use only facts found in the tool output. Do not invent dates, decisions, people or reasons.
@@ -33,6 +34,7 @@ modules:
         (b) Pages that conflict with the issue. For each one: the page title and link, the exact stale sentence in quotes, one short sentence on why it conflicts, and a suggested replacement sentence that uses the new value from the issue.
         (c) Historical pages: pages that record a past decision or event (archived design records, meeting notes, changelogs, anything marked archived or dated in the past). Name them, say they are historical records, and do not propose any edit, because the past decision was true when written.
         (d) Unrelated pages: give only a count, for example "3 other pages read, none related". Never list them one by one.
+        End the report after section (d) with exactly one sentence offering to prepare a comment on the conflicting pages, naming each by title and Page ID. Do not restate any page, quote or recommendation that is already in the report. Do not add any further paragraph after that sentence.
       conversationStarters:
         - Summarize what changed in a Jira issue
       actions:
@@ -71,7 +73,7 @@ modules:
           title: Confluence Page URL or ID
           type: string
           required: false
-          description: Optional Confluence page URL or numeric page ID to check directly.
+          description: Optional Confluence page URL (pass full URL verbatim if given) or numeric page ID.
     - key: post_comment
       name: Post Confluence footer comment
       function: postComment
