@@ -92,7 +92,7 @@ function hashesMatch(expectedHex, actualHex) {
  * @param {string} plainText - Normalized plain-text comment.
  * @returns {object} Valid ADF document object (`type: "doc", version: 1`).
  */
-function plainTextToAdf(plainText) {
+export function plainTextToAdf(plainText) {
   const paragraphs = plainText.split(/\r?\n\s*\r?\n/);
   const content = [];
 
@@ -136,9 +136,9 @@ function plainTextToAdf(plainText) {
  * @param {string} pageId - Numeric Confluence page ID.
  * @returns {Promise<{ ok: boolean, title?: string, error?: string }>}
  */
-async function verifyConfluencePage(pageId) {
+async function verifyConfluencePage(pageId, apiClient = api) {
   try {
-    const response = await api.asUser().requestConfluence(
+    const response = await apiClient.asUser().requestConfluence(
       route`/wiki/api/v2/pages/${pageId}`,
       { headers: { Accept: 'application/json' } }
     );
@@ -182,9 +182,11 @@ async function verifyConfluencePage(pageId) {
  *
  * @param {object} payload - Action inputs (`pageId`, `pageTitle`, `commentBody`, optional `confirmationToken`).
  * @param {object} context - Forge execution context containing invoking user's `accountId`.
+ * @param {object} [deps] - Optional dependency overrides for unit testing.
  * @returns {Promise<string>} Preview/token response (phase 1) or post result/error (phase 2).
  */
-export async function postComment(payload, context) {
+export async function postComment(payload, context, deps = {}) {
+  const { apiClient = api, kvsClient = kvs, now = Date.now } = deps;
   const pageId = typeof payload?.pageId === 'string' ? payload.pageId.trim() : '';
   const pageTitle = typeof payload?.pageTitle === 'string' ? payload.pageTitle.trim() : '';
   const commentBody = typeof payload?.commentBody === 'string' ? payload.commentBody.trim() : '';
@@ -222,7 +224,7 @@ export async function postComment(payload, context) {
 
   // Phase 1: No confirmation token provided -> verify page & title, store hash + TTL, return preview.
   if (!confirmationToken) {
-    const pageCheck = await verifyConfluencePage(pageId);
+    const pageCheck = await verifyConfluencePage(pageId, apiClient);
     if (!pageCheck.ok) {
       return pageCheck.error;
     }
@@ -234,11 +236,11 @@ export async function postComment(payload, context) {
     }
 
     const token = randomBytes(24).toString('hex');
-    const expiresAt = Date.now() + CONFIRMATION_TTL_MS;
+    const expiresAt = now() + CONFIRMATION_TTL_MS;
     const kvsKey = `${KVS_KEY_PREFIX}${token}`;
 
     try {
-      await kvs.set(
+      await kvsClient.set(
         kvsKey,
         { hash: payloadHash, expiresAt },
         { ttl: { unit: 'MINUTES', value: CONFIRMATION_TTL_MINUTES } }
@@ -273,7 +275,7 @@ export async function postComment(payload, context) {
   const kvsKey = `${KVS_KEY_PREFIX}${confirmationToken}`;
   let storedRecord;
   try {
-    storedRecord = await kvs.get(kvsKey);
+    storedRecord = await kvsClient.get(kvsKey);
   } catch (error) {
     console.log(`[postComment] Outcome: kvs_read_error (pageId=${pageId}, ${error?.message || 'Unknown error'})`);
     return 'Unable to verify confirmation token due to a storage error. Nothing was posted.';
@@ -285,9 +287,9 @@ export async function postComment(payload, context) {
   }
 
   // Forge KVS TTL deletion is asynchronous (up to 48 hours), so always check `expiresAt` explicitly.
-  if (typeof storedRecord.expiresAt !== 'number' || Date.now() > storedRecord.expiresAt) {
+  if (typeof storedRecord.expiresAt !== 'number' || now() > storedRecord.expiresAt) {
     try {
-      await kvs.delete(kvsKey);
+      await kvsClient.delete(kvsKey);
     } catch {
       // Best-effort cleanup of expired token.
     }
@@ -302,7 +304,7 @@ export async function postComment(payload, context) {
 
   // Consume the single-use token before performing the write operation.
   try {
-    await kvs.delete(kvsKey);
+    await kvsClient.delete(kvsKey);
   } catch (error) {
     console.log(`[postComment] Outcome: kvs_delete_error (pageId=${pageId}, ${error?.message || 'Unknown error'})`);
     return 'Unable to consume confirmation token safely. Nothing was posted.';
@@ -319,7 +321,7 @@ export async function postComment(payload, context) {
   };
 
   try {
-    const response = await api.asUser().requestConfluence(
+    const response = await apiClient.asUser().requestConfluence(
       route`/wiki/api/v2/footer-comments`,
       {
         method: 'POST',

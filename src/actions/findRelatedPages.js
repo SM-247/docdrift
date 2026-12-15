@@ -63,7 +63,7 @@ const STOP_WORDS = new Set([
  * @param {boolean} [options.allowRelative] - Whether to allow relative paths like `/wiki/spaces/...`.
  * @returns {{ ok: boolean, pageId?: string, url?: string, reason?: string }} Parse result.
  */
-function parseConfluencePageReference(rawInput, options = {}) {
+export function parseConfluencePageReference(rawInput, options = {}) {
   const { siteOrigin = '', allowRelative = false } = options;
 
   if (typeof rawInput !== 'string' || !rawInput.trim()) {
@@ -204,7 +204,7 @@ function tokenizeForWeighting(text) {
  * @param {string} descriptionText - Plain-text Jira issue description.
  * @returns {Array<string>} Up to `MAX_SEARCH_TERMS` weighted terms, highest first.
  */
-function extractSearchTerms(summary, descriptionText) {
+export function extractSearchTerms(summary, descriptionText) {
   const termStats = new Map();
 
   const recordTokens = (tokens, inSummary) => {
