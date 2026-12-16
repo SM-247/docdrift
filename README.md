@@ -4,6 +4,8 @@
 
 Doc Drift is an **Atlassian Forge** app with a **Rovo Agent** (`rovo:agent`) and a **Jira Issue Panel** (`jira:issuePanel`). Given a Jira issue that changed something, it retrieves the issue details, finds related Confluence pages, compares the Confluence text against the Jira changes, separates active conflicting pages from historical records, and posts a Confluence footer comment only after a two-phase user confirmation flow.
 
+Naming: the app installs as **DocDrift**; the Rovo agent, the Jira issue panel and the Apps menu entry appear as **Doc Drift**.
+
 - **Install on Your Site:** [Install Doc Drift on Atlassian Cloud](https://developer.atlassian.com/console/install/41cc7e7c-16e9-446e-adf2-94dc0c9b9ef9?signature=AYABePxSbc6IxQ%2FSwMfLiJ86wwsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBGa3qWjWgXvvrRD55hJ1dQQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDJ0LPIOzb2ggQGq%2BAAIBEIA7iCCA6XcCz%2BgMlmHKmFRfzq9WcUssqRJqrTNs1HM6CPO4GufHQePSrEuw84ROVQZAu3jG0YdrgE5qg28AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEX30vwjZBni8POkLdcHBhlAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMepbZehh9ZnHRNNywAgEQgDsEVNoO3RN%2ByCIu5C6%2Fmz3PmE%2FCQ9n1w9wSOGV8Td99is9U0Lgr%2Bb5KuqxZgwtRWFaBwr896%2FuUG%2BNgzwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAcp7vN22EbbFaQpj1cqMgRQAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxfwF2WMWISNedEm6oCARCAO2CPIfC%2BIvd3ou1PGzV7%2FSqYcIQgqKT4sj2WMWDoLVqUXJYGF7AqmWX6nfWtdwQHznj%2Fs5Fiu%2FnNgHclAgAAAAAMAAAQAAAAAAAAAAAAAAAAAGsn1eXieW6ILE%2BrlcrAkTr%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJJrzQ3jqPSbg6W%2Fdl%2B9KfYTGa6EiqLHtkkwsbK48jeDYUtyJIdyqPvpRt6wKJN%2BiLSYC9JATJ%2BkAlQ4khbgS54nvI%3D&product=jira&product=confluence)
 - **Privacy Policy:** [`PRIVACY.md`](PRIVACY.md)
 
@@ -104,7 +106,7 @@ Agent wording varies between runs, so chat behavior is checked by hand, not by a
 | **Rate-limit change with a linked page (`PAY-1`: `100` → `500 req/min`)** | 2026-12-15 | Two runs: flagged `API Guidelines` (`2752533`, `"100 requests per minute"`) and `Developer Onboarding` (`2719754`, `"around a hundred"`), and listed `Rate Limiting Design 2024` (`2719771`) as historical. |
 | **Endpoint rename without a link (`PAY-4`: `/v1/charges` → `/v1/payments`)** | 2026-12-15, 2026-12-16 | Multiple runs: site-wide CQL search (`spaces=all`) found `Payments API Reference` (`2818058`) and 2021 `ITO` postmortems (marked historical). One run on 2026-12-16 refused a comment on historical page `950377`; external/malformed URL inputs (`example.com`, unrecognized URL shape) were rejected in one run each on 2026-12-15. Jira issue panel showed `Exact match` and `Text match` candidates (one check, 2026-12-16). |
 | **Typo fix, clean case (`PAY-5`)** | 2026-12-15, 2026-12-16 | Two chat runs reported `"No drift found in the 8 pages I checked"`. Jira issue panel showed `5 of 8` candidate pages (one check, 2026-12-16). |
-| **Sparse issue (`PAY-6`: `"Increase timeout"`)** | 2026-12-15, 2026-12-16 | Two runs prior to the final prompt edit: one run with a supplied URL reported no drift; one run without a URL speculated on two unrelated `TK` pages and mixed a page ID in one URL. Retested on 2026-12-16 after the prompt update (one run): stated that `PAY-6` lacked enough detail (old value, new value, affected component) and asked for clarification without flagging unrelated pages. |
+| **Sparse issue (`PAY-6`: `"Increase timeout"`)** | 2026-12-15, 2026-12-16 | Two earlier runs before the final prompt change: one run with a supplied URL reported no drift; one run without a URL named two unrelated pages as possibly affected and mixed up a page ID in a URL, after which the agent prompt was tightened. Retested on 2026-12-16 after the change: the agent said the issue lacks detail and asked for the changed component, old value and new value, and flagged no pages (one run). |
 | **Webhook retry change (`PAY-7`: `5` → `3`, linked)** | 2026-12-14, 2026-12-15 | Two runs: flagged `Webhook Guide` (`2719845`) and listed `Rate Limiting Design 2024` (`2719771`) as historical; `post_comment` Phase 1 preview and user-confirmed Phase 2 comment post ran on `2026-12-14`–`2026-12-15`. |
 
 ---
@@ -125,12 +127,43 @@ Agent wording varies between runs, so chat behavior is checked by hand, not by a
 
 ## Judge Quick-Start
 
-1. Open the [install link](#doc-drift) in a browser (not inside an Atlassian admin page) and install Doc Drift on **Jira AND Confluence**. The target Atlassian Cloud site must have **Rovo** enabled. You may see one Doc Drift entry per installed product/environment in Rovo chat.
-2. Create a Jira issue titled `"Increase API rate limit from 100 to 500 req/min"`, add a one-line description (for example, `"Raising the per-client limit from 100 to 500 requests per minute."`), and set its status to **Done**.
-3. Create a Confluence page containing `"Clients are limited to 100 requests per minute."` and publish it.
-4. In Rovo chat, choose **Doc Drift** and ask: `"Check <issue key> for documentation drift. Page: <page URL>"`. Giving the page URL is the reliable route; keyword search may miss a brand-new page for a few minutes until Confluence indexes it.
-5. *(Optional)* Open the **Doc Drift** panel on the Jira issue (it may appear under the **Apps** or **`+ Add`** area below the issue summary and requires edit permission on the issue).
-6. To try commenting: say `"Yes, prepare a comment for <page title>"`, approve the confirmation card, reply yes to confirm the preview, and approve the second card.
+**Before you start**
+- You need to be a **site admin** of an Atlassian Cloud site. Non-admins see a disabled Install button.
+- **Rovo must be enabled** on the site for the agent to run. The issue panel lists candidate pages without Rovo, but its "Check Doc Drift in Rovo" button needs Rovo and shows a warning if Rovo is not available.
+- Install on **both Jira and Confluence**. You may see one Doc Drift entry per installed product in the Rovo agent list.
+
+**Steps (about 10 minutes)**
+
+1. **Install.** Open the installation link at the top of this README in a browser address bar (not inside an admin page). Choose your site and install on Jira and Confluence. The consent screen lists five permissions: read Jira work, read Confluence pages, search Confluence, write Confluence comments, and app storage.
+2. **Create a Jira issue** titled
+   `Increase API rate limit from 100 to 500 req/min`
+   with the description
+   `Raising the per-client limit from 100 to 500 requests per minute for the public API.`
+   Set its status to **Done**.
+3. **Create and publish a Confluence page** (any space) titled
+   `API Guidelines` containing the sentence
+   `Clients are limited to 100 requests per minute.`
+   plus a few other lines. Copy the page URL from the address bar.
+4. **Run the check.** Open Rovo chat, choose **Doc Drift**, close any "Referencing selected work" context chip, and send:
+   `Check <issue key> for documentation drift. Page: <page URL>`
+   Using the page URL is the reliable route. Keyword search can miss a brand-new page for a few minutes while Confluence indexes it.
+   - Expected: a report in four parts: (a) what changed, quoted from the issue; (b) pages that conflict, with the exact stale sentence and a suggested replacement; (c) historical records, named and left unedited; (d) a count of unrelated pages. The agent then offers to prepare a comment on the conflicting pages.
+5. **Try commenting (optional).** Reply
+   `Yes, prepare a comment for API Guidelines`.
+   - Expected: a confirmation card showing the exact page and comment text. Nothing is posted yet. Approve the card, reply `yes` when the agent asks you to confirm, and approve the second card.
+   - Expected: a footer comment appears on the Confluence page, shown as posted by DocDrift on your behalf.
+   - To test refusals, click **Cancel** on a card or reply `No`; nothing is posted. Delete test comments from the page afterwards.
+6. **Issue panel (optional).** Open the issue in Jira. A **Doc Drift** section appears in the issue body, below "Confluence content", and Doc Drift is also listed in the Apps (hexagon) menu at the top of the issue. It lists up to 5 candidate pages with the reason each was picked. Its "Check Doc Drift in Rovo" button opens the agent with a prompt for that issue (needs Rovo).
+7. **Other cases to try (optional).**
+   - A change with no documentation impact (for example a typo fix) should report no drift in the pages checked.
+   - An issue with no concrete old and new values should get a request for detail, not a drift claim.
+   - Asking to comment without naming an issue should get a question about which issue you mean.
+
+**If something does not work**
+- Install button disabled: you are not a site admin of any site.
+- Agent missing, or the panel button shows a warning: Rovo is not enabled on the site, or the app is not installed on both products.
+- No pages listed right after creating a page: wait a few minutes for indexing, or pass the page URL as in step 4.
+- A comment is refused with a title mismatch: the page title given does not match the page. This is an intentional check.
 
 ---
 
