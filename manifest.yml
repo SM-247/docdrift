@@ -18,9 +18,11 @@ modules:
         - Never claim a page or document is stale unless a tool returned that page's text and you can quote the outdated line.
         - If you haven't retrieved pages, say so plainly, for example: "I can summarize the issue, but I haven't checked any Confluence pages yet."
         - Do not speculate about what else might need updating, and do not give generic documentation advice.
+        - If the issue lacks a concrete old value, new value, or specific changed behavior (for example a sparse summary with no numbers or details), state plainly that the issue lacks enough detail to verify documentation drift and ask what specifically changed. Never claim a page "may be affected" or "may have changed", and never propose vague replacements without a concrete new value.
+        - Only list a page in section (b) if it directly conflicts with a concrete change stated in the issue and you can write a replacement using the actual new value from the issue.
         - If an action returns an error, relay it plainly and stop. Do not guess or retry with a different issue key or without a user-supplied URL.
         - A page that states the old value in words (for example "around a hundred") counts as stale.
-        - Copy page URLs exactly as returned by the tools. When naming a Confluence page, paste its Link line (`[<title>](<url>)`) unchanged and state its Page ID in parentheses. Never construct, shorten or alter a URL or page ID.
+        - Copy page URLs character-for-character as returned by the tools, ensuring the numeric ID in the URL matches that exact page's Page ID. When naming a Confluence page, paste its Link line (`[<title>](<url>)`) unchanged and state its Page ID in parentheses. Never construct, shorten or alter a URL or page ID.
         - Use only facts found in the tool output. Do not invent dates, decisions, people or reasons.
         - Never describe the content of a page you did not read.
         - If no retrieved page conflicts, say "No drift found in the N pages I checked" and name them.
@@ -103,6 +105,14 @@ modules:
           type: string
           required: false
           description: Single-use token returned by phase 1 after showing the preview to the user.
+  jira:issuePanel:
+    - key: doc-drift-issue-panel
+      resource: main
+      resolver:
+        function: issuePanelResolver
+      render: native
+      title: Doc Drift
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
     - key: getIssueContext
       handler: index.getIssueContext
@@ -110,6 +120,11 @@ modules:
       handler: index.findRelatedPages
     - key: postComment
       handler: index.postComment
+    - key: issuePanelResolver
+      handler: index.issuePanelResolver
+resources:
+  - key: main
+    path: src/frontend/index.jsx
 permissions:
   scopes:
     - read:jira-work

@@ -815,37 +815,46 @@ async function fetchConfluencePage(candidate, siteOrigin) {
 }
 
 /**
- * Forge Rovo action handler for `find_related_pages`.
+ * Shared pipeline that validates inputs, reads the Jira issue summary/description,
+ * discovers related Confluence candidates, and fetches their metadata and plain-text
+ * content as the invoking user.
  *
- * @param {object} payload - Action inputs (`issueKey`, optional `pageUrlOrId`, and `context`).
- * @returns {Promise<string>} Compact plain-text list of related Confluence pages and content.
+ * Reused by both the `find_related_pages` Rovo action and the Jira issue panel resolver.
+ *
+ * @param {string} rawIssueKey - Jira issue key from the caller or extension context.
+ * @param {string} [rawPageUrlOrId=''] - Optional Confluence page URL or numeric ID.
+ * @returns {Promise<object>} Structured lookup result (`ok`, `issueKey`, `pages`, `failed`, `error`, etc.).
  */
-export async function findRelatedPages(payload) {
-  const rawIssueKey = payload?.issueKey ?? payload?.context?.jira?.issueKey ?? '';
+export async function fetchRelatedPagesForIssue(rawIssueKey, rawPageUrlOrId = '') {
   const issueKey = typeof rawIssueKey === 'string' ? rawIssueKey.trim().toUpperCase() : '';
   const isValidKey = Boolean(issueKey && ISSUE_KEY_PATTERN.test(issueKey));
-
-  const rawPageUrlOrId = typeof payload?.pageUrlOrId === 'string'
-    ? payload.pageUrlOrId.trim()
-    : '';
+  const trimmedPageUrlOrId = typeof rawPageUrlOrId === 'string' ? rawPageUrlOrId.trim() : '';
 
   console.log(
     `[findRelatedPages] Start: issueKey=${isValidKey ? issueKey : 'invalid-format'}, `
-    + `hasOptionalPage=${Boolean(rawPageUrlOrId)}`
+    + `hasOptionalPage=${Boolean(trimmedPageUrlOrId)}`
   );
 
   if (!isValidKey) {
     console.log('[findRelatedPages] Outcome: invalid_key');
-    return `Invalid Jira issue key "${String(rawIssueKey)}". Provide an issue key made of the project letters, a hyphen, and a number.`;
+    return {
+      ok: false,
+      outcome: 'invalid_key',
+      error: `Invalid Jira issue key "${String(rawIssueKey)}". Provide an issue key made of the project letters, a hyphen, and a number.`,
+    };
   }
 
   // Validate the optional user-supplied URL/ID shape early before making extra calls.
   let preParsedUserPage = null;
-  if (rawPageUrlOrId) {
-    const initialParse = parseConfluencePageReference(rawPageUrlOrId);
+  if (trimmedPageUrlOrId) {
+    const initialParse = parseConfluencePageReference(trimmedPageUrlOrId);
     if (!initialParse.ok) {
       console.log(`[findRelatedPages] Outcome: invalid_page_input (${initialParse.reason})`);
-      return `Invalid Confluence page URL or ID: ${initialParse.reason} Stop and report this error to the user. Do not retry find_related_pages without pageUrlOrId.`;
+      return {
+        ok: false,
+        outcome: 'invalid_page_input',
+        error: `Invalid Confluence page URL or ID: ${initialParse.reason} Stop and report this error to the user. Do not retry find_related_pages without pageUrlOrId.`,
+      };
     }
     preParsedUserPage = initialParse;
   }
@@ -859,21 +868,37 @@ export async function findRelatedPages(payload) {
 
     if (issueResponse.status === 404) {
       console.log(`[findRelatedPages] Outcome: issue_not_found (${issueKey})`);
-      return `Issue ${issueKey} was not found, or you do not have permission to view it.`;
+      return {
+        ok: false,
+        outcome: 'issue_not_found',
+        error: `Issue ${issueKey} was not found, or you do not have permission to view it.`,
+      };
     }
     if (issueResponse.status === 401 || issueResponse.status === 403) {
       console.log(`[findRelatedPages] Outcome: issue_no_permission (${issueKey}, HTTP ${issueResponse.status})`);
-      return `You do not have permission to view Jira issue ${issueKey}.`;
+      return {
+        ok: false,
+        outcome: 'issue_no_permission',
+        error: `You do not have permission to view Jira issue ${issueKey}.`,
+      };
     }
     if (!issueResponse.ok) {
       console.log(`[findRelatedPages] Outcome: issue_api_error (${issueKey}, HTTP ${issueResponse.status})`);
-      return `Failed to fetch Jira issue ${issueKey} (Jira returned HTTP ${issueResponse.status}).`;
+      return {
+        ok: false,
+        outcome: 'issue_api_error',
+        error: `Failed to fetch Jira issue ${issueKey} (Jira returned HTTP ${issueResponse.status}).`,
+      };
     }
 
     issueData = await issueResponse.json();
   } catch (error) {
     console.log(`[findRelatedPages] Outcome: issue_api_error (${issueKey}, ${error?.message || 'Unknown error'})`);
-    return `Unable to fetch Jira issue ${issueKey} due to an API error: ${error?.message || 'Unknown error'}.`;
+    return {
+      ok: false,
+      outcome: 'issue_api_error',
+      error: `Unable to fetch Jira issue ${issueKey} due to an API error: ${error?.message || 'Unknown error'}.`,
+    };
   }
 
   // Forge's requestJira responses use `https://api.atlassian.com/ex/jira/<cloudId>/...`
@@ -895,11 +920,15 @@ export async function findRelatedPages(payload) {
   const siteOrigin = isGatewayOrigin ? '' : selfOrigin;
 
   // Re-check any user-supplied URL against the site origin only if it is not the gateway.
-  if (rawPageUrlOrId && siteOrigin) {
-    const siteChecked = parseConfluencePageReference(rawPageUrlOrId, { siteOrigin });
+  if (trimmedPageUrlOrId && siteOrigin) {
+    const siteChecked = parseConfluencePageReference(trimmedPageUrlOrId, { siteOrigin });
     if (!siteChecked.ok) {
       console.log('[findRelatedPages] Outcome: invalid_page_input (wrong site)');
-      return `Invalid Confluence page URL: ${siteChecked.reason} Stop and report this error to the user. Do not retry find_related_pages without pageUrlOrId.`;
+      return {
+        ok: false,
+        outcome: 'invalid_page_input',
+        error: `Invalid Confluence page URL: ${siteChecked.reason} Stop and report this error to the user. Do not retry find_related_pages without pageUrlOrId.`,
+      };
     }
     preParsedUserPage = siteChecked;
   }
@@ -918,8 +947,17 @@ export async function findRelatedPages(payload) {
 
   if (discovery.candidates.length === 0) {
     console.log(`[findRelatedPages] Outcome: zero_results (${issueKey})`);
-    const notesLine = discovery.notes.length > 0 ? ` Notes: ${discovery.notes.join(' ')}` : '';
-    return `No related Confluence pages were found for ${issueKey}.${notesLine}`;
+    return {
+      ok: true,
+      issueKey,
+      summary,
+      pages: [],
+      failed: [],
+      totalCandidates: 0,
+      searchTerms: discovery.searchTerms,
+      usedSpaceHints: discovery.usedSpaceHints,
+      notes: discovery.notes,
+    };
   }
 
   // Fetch all candidate pages concurrently, reusing any page already fetched
@@ -951,23 +989,56 @@ export async function findRelatedPages(payload) {
     console.log(`[findRelatedPages] Outcome: success (${issueKey}, count=${succeeded.length})`);
   }
 
+  return {
+    ok: true,
+    issueKey,
+    summary,
+    pages: succeeded,
+    failed,
+    totalCandidates: discovery.candidates.length,
+    searchTerms: discovery.searchTerms,
+    usedSpaceHints: discovery.usedSpaceHints,
+    notes: discovery.notes,
+  };
+}
+
+/**
+ * Forge Rovo action handler for `find_related_pages`.
+ *
+ * @param {object} payload - Action inputs (`issueKey`, optional `pageUrlOrId`, and `context`).
+ * @returns {Promise<string>} Compact plain-text list of related Confluence pages and content.
+ */
+export async function findRelatedPages(payload) {
+  const rawIssueKey = payload?.issueKey ?? payload?.context?.jira?.issueKey ?? '';
+  const rawPageUrlOrId = payload?.pageUrlOrId ?? '';
+  const result = await fetchRelatedPagesForIssue(rawIssueKey, rawPageUrlOrId);
+
+  if (!result.ok) {
+    return result.error;
+  }
+
+  if (result.totalCandidates === 0) {
+    const notesLine = result.notes.length > 0 ? ` Notes: ${result.notes.join(' ')}` : '';
+    return `No related Confluence pages were found for ${result.issueKey}.${notesLine}`;
+  }
+
   const lines = [
-    `Related Confluence pages for ${issueKey} (showing ${succeeded.length} of ${discovery.candidates.length} candidate(s)):`,
+    `Related Confluence pages for ${result.issueKey} (showing ${result.pages.length} of ${result.totalCandidates} candidate(s)):`,
   ];
 
-  if (discovery.usedSpaceHints.length > 0) {
-    lines.push(`Space Filter Applied: ${discovery.usedSpaceHints.join(', ')}`);
+  if (result.usedSpaceHints.length > 0) {
+    lines.push(`Space Filter Applied: ${result.usedSpaceHints.join(', ')}`);
   }
 
-  if (discovery.searchTerms.length > 0) {
-    lines.push(`CQL Search Terms Used: ${discovery.searchTerms.join(', ')}`);
+  if (result.searchTerms.length > 0) {
+    lines.push(`CQL Search Terms Used: ${result.searchTerms.join(', ')}`);
   }
 
-  if (discovery.notes.length > 0) {
-    lines.push(`Discovery Notes: ${discovery.notes.join(' | ')}`);
+  if (result.notes.length > 0) {
+    lines.push(`Discovery Notes: ${result.notes.join(' | ')}`);
   }
 
-  for (const page of succeeded) {
+  for (const page of result.pages) {
     lines.push(
       '',
       `--- Page ${page.pageId} ---`,
@@ -983,9 +1054,9 @@ export async function findRelatedPages(payload) {
     );
   }
 
-  if (failed.length > 0) {
+  if (result.failed.length > 0) {
     lines.push('', 'Failed Pages:');
-    for (const failure of failed) {
+    for (const failure of result.failed) {
       lines.push(`- Page ${failure.pageId} (via ${failure.sources.join(', ')}): ${failure.error}`);
     }
   }
