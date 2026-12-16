@@ -45,4 +45,4 @@ Doc Drift logs operational metadata (such as Jira issue keys, Confluence page ID
 ## 5. Data Removal & Contact
 
 - Because Doc Drift stores no persistent user data, uninstalling the app from your Atlassian site removes all app-scoped storage.
-- For privacy questions, support, or security reports, please open an issue in this repository or contact the app maintainer at: **<your-support-email-or-github-issues-url>**.
+- For privacy questions, support, or security reports, please open an issue in this repository or contact the app maintainer at: **shreya24mishra05@gmail.com**.
