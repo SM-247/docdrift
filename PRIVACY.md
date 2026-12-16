@@ -10,7 +10,7 @@ This Privacy Policy explains how **Doc Drift** (an Atlassian Forge app with a Ro
 
 - **Atlassian Forge Hosted:** Doc Drift runs on Atlassian's Forge platform (`nodejs24.x`). Its backend code does not transmit user data to external servers, third-party APIs, analytics providers, or external databases. The Jira issue panel icon image in `manifest.yml` is loaded from `developer.atlassian.com`.
 - **User-Scoped Access (`.asUser()`):** All Jira and Confluence API requests execute under the invoking user's Atlassian permissions. Doc Drift can only read issues, search pages, read pages, or post comments that the active user is authorized to access.
-- **Rovo and Issue Panel Data Flow:** Issue context and Confluence page plain text returned by `get_issue_context` and `find_related_pages` are passed to Atlassian Rovo within the active Atlassian Cloud session. The Jira issue panel's backend (`issuePanelResolver`) returns discovered Confluence page titles, links, spaces, last-updated dates, discovery sources, `issueKey`, `totalFound`, `usedSpaceHints`, and `searchTerms` to the UI Kit panel (`src/frontend/index.jsx`).
+- **Rovo and Issue Panel Data Flow:** Issue context and Confluence page plain text returned by `get_issue_context` and `find_related_pages` are passed to Atlassian Rovo within the active Atlassian Cloud session. The Jira issue panel's backend (`issuePanelResolver`) returns discovered Confluence page IDs, titles, links, spaces, last-updated dates, discovery sources, `issueKey`, `totalFound`, `usedSpaceHints`, and `searchTerms` to the UI Kit panel (`src/frontend/index.jsx`).
 
 ---
 
