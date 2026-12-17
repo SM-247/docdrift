@@ -153,7 +153,7 @@ Agent wording varies between runs, so chat behavior is checked by hand, not by a
    - Expected: a confirmation card showing the exact page and comment text. Nothing is posted yet. Approve the card, reply `yes` when the agent asks you to confirm, and approve the second card.
    - Expected: a footer comment appears on the Confluence page, shown as posted by DocDrift on your behalf.
    - To test refusals, click **Cancel** on a card or reply `No`; nothing is posted. Delete test comments from the page afterwards.
-6. **Issue panel (optional).** Open the issue in Jira. A **Doc Drift** section appears in the issue body, below "Confluence content", and Doc Drift is also listed in the Apps (hexagon) menu at the top of the issue. It lists up to 5 candidate pages with the reason each was picked. Its "Check Doc Drift in Rovo" button opens the agent with a prompt for that issue (needs Rovo).
+6. **Issue panel (optional).** Open the issue in Jira. If you don't see a **Doc Drift** section in the issue body (below "Confluence content"), click the **Apps icon (hexagon) next to the + button** above the description and choose **Doc Drift**. The section lists up to 5 candidate pages with the reason each was picked. Its "Check Doc Drift in Rovo" button opens the agent for that issue (needs Rovo).
 7. **Other cases to try (optional).**
    - A change with no documentation impact (for example a typo fix) should report no drift in the pages checked.
    - An issue with no concrete old and new values should get a request for detail, not a drift claim.
